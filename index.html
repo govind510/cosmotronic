@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSMOTRONIC — Cosmic Identity + Blog</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #04020f;
+    --nebula-purple: #2d0b5a;
+    --nebula-pink: #8b1a6b;
+    --star-gold: #f5c842;
+    --cosmic-teal: #00e5cc;
+    --plasma-orange: #ff6b2b;
+    --stardust: #c8b8e8;
+    --white: #f0eeff;
+    --card-bg: rgba(20,8,45,0.85);
+    --border: rgba(0,229,204,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--void);
+    color: var(--white);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+  #starfield { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+
+  nav {
+    position: sticky; top:0; z-index:100;
+    background: rgba(4,2,15,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(245,200,66,0.15);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 58px;
+  }
+  .nav-logo {
+    font-family: 'Orbitron', sans-serif; font-weight:900; font-size:18px;
+    background: linear-gradient(90deg, var(--star-gold), var(--plasma-orange));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    letter-spacing: -1px;
+  }
+  .nav-tabs { display:flex; gap:4px; }
+  .nav-tab {
+    font-family: 'Space Mono', monospace; font-size:9px; letter-spacing:2px; text-transform:uppercase;
+    padding: 6px 14px; border: 1px solid transparent; background: transparent;
+    color: var(--stardust); cursor: pointer; transition: all 0.25s;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  .nav-tab:hover { border-color: var(--border); color: var(--cosmic-teal); }
+  .nav-tab.active { background: rgba(0,229,204,0.1); border-color: var(--cosmic-teal); color: var(--cosmic-teal); }
+  .nav-user { display:flex; align-items:center; gap:10px; }
+  .user-pill {
+    font-family: 'Space Mono', monospace; font-size:9px; letter-spacing:2px; color:var(--star-gold);
+    background: rgba(245,200,66,0.08); border: 1px solid rgba(245,200,66,0.25);
+    padding: 5px 12px; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); display:none;
+  }
+  .nav-logout {
+    font-family: 'Space Mono', monospace; font-size:9px; letter-spacing:2px;
+    color: rgba(200,184,232,0.4); background: transparent; border:none; cursor:pointer;
+    text-transform:uppercase; display:none; transition:color 0.2s;
+  }
+  .nav-logout:hover { color: var(--plasma-orange); }
+
+  .page { display:none; position:relative; z-index:1; }
+  .page.active { display:block; }
+  .container { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+  .container-wide { max-width: 1000px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  header { text-align:center; margin-bottom:50px; }
+  .logo-badge {
+    display:inline-block; background:var(--star-gold); color:var(--void);
+    font-family:'Space Mono',monospace; font-size:10px; letter-spacing:4px;
+    padding:4px 12px; margin-bottom:16px; text-transform:uppercase;
+    clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  }
+  h1 {
+    font-family:'Orbitron',sans-serif; font-weight:900;
+    font-size:clamp(2.5rem,8vw,5rem); line-height:0.9; letter-spacing:-2px;
+    background:linear-gradient(135deg,var(--star-gold) 0%,var(--plasma-orange) 40%,var(--nebula-pink) 80%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:12px;
+  }
+  .subtitle { font-family:'Space Mono',monospace; font-size:12px; letter-spacing:3px; color:var(--stardust); opacity:0.7; text-transform:uppercase; }
+  .scanline {
+    width:100%; height:1px;
+    background:linear-gradient(90deg,transparent,var(--cosmic-teal),var(--nebula-pink),transparent);
+    margin:30px 0; position:relative; overflow:visible;
+  }
+  .scanline::after {
+    content:attr(data-label); position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    background:var(--void); padding:0 16px; font-family:'Space Mono',monospace;
+    font-size:9px; letter-spacing:3px; color:var(--cosmic-teal); white-space:nowrap;
+  }
+
+  .field { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  .field.full { grid-column:1/-1; }
+  label { font-family:'Space Mono',monospace; font-size:10px; letter-spacing:3px; color:var(--cosmic-teal); text-transform:uppercase; }
+  input, select, textarea {
+    background:rgba(255,255,255,0.04); border:1px solid rgba(0,229,204,0.25);
+    color:var(--white); font-family:'Rajdhani',sans-serif; font-size:15px;
+    padding:12px 16px; outline:none; transition:all 0.3s; appearance:none; -webkit-appearance:none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color:var(--cosmic-teal); background:rgba(0,229,204,0.06); box-shadow:0 0 20px rgba(0,229,204,0.12);
+  }
+  input::placeholder, textarea::placeholder { color:rgba(200,184,232,0.3); font-size:13px; }
+  textarea { resize:vertical; min-height:140px; line-height:1.6; font-size:14px; }
+  select option { background:#1a0a2e; color:var(--white); }
+
+  .btn-primary {
+    padding:14px 28px; border:none; cursor:pointer;
+    background:linear-gradient(135deg,var(--plasma-orange),var(--nebula-pink));
+    color:white; font-family:'Orbitron',sans-serif; font-weight:700; font-size:12px;
+    letter-spacing:3px; text-transform:uppercase;
+    clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+    transition:all 0.2s; position:relative; overflow:hidden;
+  }
+  .btn-primary::before { content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent);transition:left 0.5s; }
+  .btn-primary:hover::before { left:100%; }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(255,107,43,0.4); }
+  .btn-primary.full { width:100%; text-align:center; display:block; }
+  .btn-ghost {
+    padding:10px 20px; background:transparent; border:1px solid rgba(0,229,204,0.3); color:var(--cosmic-teal);
+    font-family:'Space Mono',monospace; font-size:9px; letter-spacing:3px; text-transform:uppercase; cursor:pointer;
+    clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%); transition:all 0.25s;
+  }
+  .btn-ghost:hover { background:rgba(0,229,204,0.08); box-shadow:0 0 16px rgba(0,229,204,0.15); }
+  .btn-danger {
+    padding:6px 14px; background:transparent; border:1px solid rgba(255,107,43,0.3); color:rgba(255,107,43,0.6);
+    font-family:'Space Mono',monospace; font-size:8px; letter-spacing:2px; text-transform:uppercase;
+    cursor:pointer; transition:all 0.2s; clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+  }
+  .btn-danger:hover { border-color:var(--plasma-orange); color:var(--plasma-orange); background:rgba(255,107,43,0.08); }
+
+  /* AUTH */
+  .auth-box {
+    max-width:480px; margin:60px auto 0;
+    background:var(--card-bg); border:1px solid rgba(245,200,66,0.2);
+    padding:40px; clip-path:polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%);
+    backdrop-filter:blur(10px);
+  }
+  .auth-tabs { display:flex; margin-bottom:28px; border-bottom:1px solid var(--border); }
+  .auth-tab {
+    flex:1; padding:10px; background:transparent; border:none;
+    font-family:'Space Mono',monospace; font-size:10px; letter-spacing:3px;
+    color:rgba(200,184,232,0.4); cursor:pointer; text-transform:uppercase;
+    border-bottom:2px solid transparent; transition:all 0.2s;
+  }
+  .auth-tab.active { color:var(--cosmic-teal); border-bottom-color:var(--cosmic-teal); }
+  .auth-form { display:flex; flex-direction:column; gap:16px; }
+  .auth-error {
+    font-family:'Space Mono',monospace; font-size:10px; color:var(--plasma-orange);
+    letter-spacing:2px; text-align:center; padding:10px;
+    background:rgba(255,107,43,0.08); border:1px solid rgba(255,107,43,0.2); display:none;
+  }
+
+  /* FEED */
+  .feed-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; flex-wrap:wrap; gap:12px; }
+  .feed-title { font-family:'Orbitron',sans-serif; font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .feed-count { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:3px; color:var(--stardust); opacity:0.5; margin-top:4px; }
+  .filter-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; }
+  .filter-btn {
+    padding:7px 16px; background:transparent; border:1px solid rgba(255,255,255,0.1);
+    color:rgba(200,184,232,0.4); font-family:'Space Mono',monospace; font-size:8px;
+    letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all 0.2s;
+    clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);
+  }
+  .filter-btn:hover { border-color:rgba(0,229,204,0.3); color:var(--cosmic-teal); }
+  .filter-btn.active { border-color:var(--cosmic-teal); color:var(--cosmic-teal); background:rgba(0,229,204,0.08); }
+
+  .posts-grid { display:flex; flex-direction:column; gap:20px; }
+  .post-card {
+    background:var(--card-bg); border:1px solid var(--border); padding:28px 32px;
+    clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+    transition:border-color 0.3s,box-shadow 0.3s; animation:fadeUp 0.4s ease forwards; position:relative;
+  }
+  .post-card:hover { border-color:rgba(0,229,204,0.3); box-shadow:0 4px 30px rgba(0,229,204,0.06); }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .post-meta { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .post-author { font-family:'Orbitron',monospace; font-size:11px; font-weight:700; color:var(--star-gold); letter-spacing:1px; }
+  .post-date { font-family:'Space Mono',monospace; font-size:9px; color:rgba(200,184,232,0.3); letter-spacing:1px; margin-left:auto; }
+  .post-cat {
+    font-family:'Space Mono',monospace; font-size:8px; letter-spacing:2px; text-transform:uppercase;
+    padding:3px 10px; clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+  }
+  .cat-cosmos { background:rgba(0,229,204,0.1); border:1px solid rgba(0,229,204,0.3); color:var(--cosmic-teal); }
+  .cat-blackhole { background:rgba(139,26,107,0.15); border:1px solid rgba(139,26,107,0.3); color:#c060a0; }
+  .cat-aliens { background:rgba(100,255,100,0.08); border:1px solid rgba(100,255,100,0.2); color:#6fef8f; }
+  .cat-theory { background:rgba(245,200,66,0.08); border:1px solid rgba(245,200,66,0.2); color:var(--star-gold); }
+  .cat-missions { background:rgba(255,107,43,0.08); border:1px solid rgba(255,107,43,0.2); color:var(--plasma-orange); }
+  .post-title {
+    font-family:'Orbitron',sans-serif; font-weight:700; font-size:clamp(1rem,2.5vw,1.35rem);
+    line-height:1.2; margin-bottom:10px; letter-spacing:-0.5px;
+  }
+  .post-body { font-size:14px; line-height:1.75; color:rgba(200,184,232,0.75); margin-bottom:20px; white-space:pre-wrap; }
+  .post-body.clamped { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .read-more {
+    font-family:'Space Mono',monospace; font-size:9px; letter-spacing:2px; color:var(--cosmic-teal);
+    background:none; border:none; cursor:pointer; text-transform:uppercase; margin-bottom:16px; display:block; transition:opacity 0.2s;
+  }
+  .read-more:hover { opacity:0.6; }
+  .post-footer { display:flex; align-items:center; gap:12px; }
+  .like-btn {
+    display:flex; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);
+    color:rgba(200,184,232,0.6); font-family:'Space Mono',monospace; font-size:10px;
+    letter-spacing:1px; padding:6px 14px; cursor:pointer;
+    clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%); transition:all 0.2s;
+  }
+  .like-btn:hover { border-color:rgba(255,107,43,0.4); color:var(--plasma-orange); background:rgba(255,107,43,0.06); }
+  .like-btn.liked { border-color:var(--plasma-orange); color:var(--plasma-orange); background:rgba(255,107,43,0.1); }
+
+  /* WRITE */
+  .write-header { margin-bottom:32px; }
+  .write-header h2 { font-family:'Orbitron',sans-serif; font-size:24px; font-weight:700; letter-spacing:-0.5px; }
+  .write-header p { font-family:'Space Mono',monospace; font-size:10px; color:var(--stardust); opacity:0.5; letter-spacing:2px; margin-top:6px; text-transform:uppercase; }
+  .category-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .cat-opt { display:none; }
+  .cat-lbl {
+    display:block; text-align:center; padding:8px 4px;
+    font-family:'Space Mono',monospace; font-size:8px; letter-spacing:1px; text-transform:uppercase;
+    border:1px solid rgba(255,255,255,0.1); cursor:pointer; transition:all 0.2s;
+    clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%); color:rgba(200,184,232,0.5);
+  }
+  .cat-opt:checked + .cat-lbl { border-color:var(--cosmic-teal); color:var(--cosmic-teal); background:rgba(0,229,204,0.08); }
+  .char-count { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:2px; color:rgba(200,184,232,0.3); text-align:right; margin-top:4px; }
+
+  /* IDENTITY */
+  .id-input { font-family:'Orbitron',sans-serif !important; font-size:13px !important; clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%); }
+  .launch-btn {
+    width:100%; padding:18px; background:linear-gradient(135deg,var(--plasma-orange),var(--nebula-pink));
+    border:none; color:white; font-family:'Orbitron',sans-serif; font-weight:700; font-size:14px;
+    letter-spacing:4px; text-transform:uppercase; cursor:pointer;
+    clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);
+    transition:all 0.2s; overflow:hidden; position:relative; margin-top:8px;
+  }
+  .launch-btn::before { content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transition:left 0.5s; }
+  .launch-btn:hover::before { left:100%; }
+  .launch-btn:hover { transform:translateY(-2px); box-shadow:0 10px 40px rgba(255,107,43,0.5); }
+  #result { display:none; margin-top:40px; animation:revealCard 0.6s cubic-bezier(.16,1,.3,1) forwards; }
+  @keyframes revealCard { from{opacity:0;transform:translateY(30px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+  .result-card {
+    border:1px solid rgba(245,200,66,0.3);
+    background:linear-gradient(135deg,rgba(45,11,90,0.6),rgba(4,2,15,0.8));
+    padding:32px; position:relative; backdrop-filter:blur(10px);
+    clip-path:polygon(16px 0%,100% 0%,calc(100% - 16px) 100%,0% 100%);
+  }
+  .result-card::before { content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(245,200,66,0.05),transparent 50%);pointer-events:none; }
+  .card-badge { font-family:'Space Mono',monospace;font-size:9px;letter-spacing:4px;color:var(--star-gold);text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:12px; }
+  .card-badge::after { content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--star-gold),transparent);opacity:0.4; }
+  .cosmic-name { font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(1.8rem,5vw,3rem);line-height:1;margin-bottom:6px;background:linear-gradient(90deg,var(--cosmic-teal),var(--star-gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+  .cosmic-title { font-family:'Space Mono',monospace;font-size:11px;color:var(--nebula-pink);letter-spacing:3px;margin-bottom:28px;text-transform:uppercase; }
+  .stats-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px; }
+  .stat-box { background:rgba(0,0,0,0.3);border:1px solid rgba(0,229,204,0.15);padding:14px 12px;text-align:center;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%); }
+  .stat-label { font-family:'Space Mono',monospace;font-size:7px;letter-spacing:2px;color:var(--stardust);opacity:0.6;margin-bottom:6px;text-transform:uppercase;display:block; }
+  .stat-value { font-family:'Orbitron',sans-serif;font-weight:700;font-size:18px;color:var(--star-gold); }
+  .planet-assignment { display:flex;align-items:center;gap:20px;padding:16px;background:rgba(139,26,107,0.15);border:1px solid rgba(139,26,107,0.3);margin-bottom:24px; }
+  .planet-icon { font-size:48px;flex-shrink:0;animation:spin-slow 20s linear infinite; }
+  @keyframes spin-slow { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .planet-info h3 { font-family:'Orbitron',sans-serif;font-size:14px;color:var(--nebula-pink);margin-bottom:4px;letter-spacing:2px;text-transform:uppercase; }
+  .planet-info p { font-size:13px;color:var(--stardust);opacity:0.8;line-height:1.5; }
+  .power-section { margin-bottom:20px; }
+  .power-label { font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--cosmic-teal);text-transform:uppercase;margin-bottom:10px; }
+  .power-item { display:flex;align-items:center;gap:12px;margin-bottom:8px; }
+  .power-name { font-size:11px;font-family:'Space Mono',monospace;color:var(--stardust);width:120px;flex-shrink:0;letter-spacing:1px; }
+  .power-bar { flex:1;height:6px;background:rgba(255,255,255,0.07);clip-path:polygon(3px 0%,100% 0%,calc(100% - 3px) 100%,0% 100%); }
+  .power-fill { height:100%;transition:width 1s cubic-bezier(.16,1,.3,1); }
+  .power-num { font-family:'Orbitron',monospace;font-size:10px;color:var(--star-gold);width:28px;text-align:right; }
+  .prophecy { background:rgba(0,0,0,0.3);border-left:3px solid var(--plasma-orange);padding:16px 20px;margin-bottom:24px;font-size:15px;line-height:1.6;color:var(--stardust);font-style:italic; }
+  .weird-fact { text-align:center;padding:16px;border:1px dashed rgba(245,200,66,0.25);font-family:'Space Mono',monospace;font-size:11px;color:var(--star-gold);letter-spacing:1px;line-height:1.6;margin-bottom:20px; }
+  .weird-fact-label { font-size:8px;letter-spacing:4px;color:var(--stardust);opacity:0.5;text-transform:uppercase;margin-bottom:6px;display:block; }
+  .loader { display:none;text-align:center;padding:40px; }
+  .loader-ring { width:60px;height:60px;border:3px solid rgba(0,229,204,0.1);border-top-color:var(--cosmic-teal);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px; }
+  .loader-text { font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--cosmic-teal);animation:blink 1s ease-in-out infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .empty-state { text-align:center;padding:60px 20px; }
+  .empty-icon { font-size:52px;margin-bottom:16px; }
+  .empty-title { font-family:'Orbitron',sans-serif;font-size:18px;color:rgba(200,184,232,0.35);margin-bottom:8px; }
+  .empty-sub { font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(200,184,232,0.2);text-transform:uppercase; }
+  .planet-deco { position:fixed;border-radius:50%;pointer-events:none;z-index:0; }
+  .planet-deco.p1 { width:180px;height:180px;background:radial-gradient(circle at 35% 35%,#ff6b2b,#8b1a6b 50%,#04020f);top:-40px;right:-40px;box-shadow:inset -20px -20px 40px rgba(0,0,0,0.6),0 0 60px rgba(255,107,43,0.3);animation:float 8s ease-in-out infinite; }
+  .planet-deco.p2 { width:100px;height:100px;background:radial-gradient(circle at 40% 30%,#00e5cc,#2d0b5a 60%,#04020f);bottom:80px;left:-30px;box-shadow:inset -10px -10px 30px rgba(0,0,0,0.7),0 0 40px rgba(0,229,204,0.3);animation:float 11s ease-in-out infinite reverse; }
+  @keyframes float { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-20px) rotate(5deg)} }
+
+  .toast {
+    position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);
+    background:rgba(0,229,204,0.1);border:1px solid var(--cosmic-teal);
+    color:var(--cosmic-teal);font-family:'Space Mono',monospace;font-size:10px;
+    letter-spacing:3px;padding:12px 28px;z-index:9999;white-space:nowrap;
+    clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+    transition:transform 0.4s cubic-bezier(.16,1,.3,1),opacity 0.4s; opacity:0; text-transform:uppercase;
+  }
+  .toast.show { transform:translateX(-50%) translateY(0);opacity:1; }
+
+  @media(max-width:600px){
+    .form-grid{grid-template-columns:1fr;} .field.full{grid-column:1;}
+    .stats-grid{grid-template-columns:1fr 1fr;} .category-grid{grid-template-columns:repeat(3,1fr);}
+    .post-card{padding:20px;} .nav-tab{padding:6px 10px;font-size:8px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+<div class="planet-deco p1"></div>
+<div class="planet-deco p2"></div>
+<div class="toast" id="toast"></div>
+
+<nav>
+  <div class="nav-logo">COSMOTRONIC</div>
+  <div class="nav-tabs" id="navTabs" style="display:none">
+    <button class="nav-tab active" onclick="showPage('feed')">📡 Feed</button>
+    <button class="nav-tab" onclick="showPage('write')">✍️ Write</button>
+    <button class="nav-tab" onclick="showPage('identity')">🔮 Identity</button>
+  </div>
+  <div class="nav-user">
+    <div class="user-pill" id="userPill"></div>
+    <button class="nav-logout" id="logoutBtn" onclick="logout()">Eject</button>
+  </div>
+</nav>
+
+<!-- AUTH -->
+<div class="page active" id="authPage">
+  <div class="container">
+    <header>
+      <div class="logo-badge">★ Cosmic Identity Engine ★</div>
+      <h1>COSMO<br>TRONIC</h1>
+      <p class="subtitle">Decode your place in the universe</p>
+    </header>
+    <div class="auth-box">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuth('login',this)">Login</button>
+        <button class="auth-tab" onclick="switchAuth('register',this)">Register</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+      <div id="loginForm" class="auth-form">
+        <div class="field"><label>Username</label><input type="text" id="loginUser" placeholder="your_cosmic_handle"></div>
+        <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+        <button class="btn-primary full" onclick="login()">⚡ Enter the Cosmos</button>
+      </div>
+      <div id="registerForm" class="auth-form" style="display:none">
+        <div class="field"><label>Choose Username</label><input type="text" id="regUser" placeholder="stellar_wanderer" maxlength="20"></div>
+        <div class="field"><label>Password</label><input type="password" id="regPass" placeholder="min 6 chars"></div>
+        <div class="field"><label>Confirm Password</label><input type="password" id="regPass2" placeholder="repeat password"></div>
+        <button class="btn-primary full" onclick="register()">🚀 Launch Profile</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEED -->
+<div class="page" id="feedPage">
+  <div class="container-wide">
+    <div class="feed-header">
+      <div><div class="feed-title">🌌 Cosmic Transmissions</div><div class="feed-count" id="feedCount"></div></div>
+      <button class="btn-ghost" onclick="showPage('write')">+ New Post</button>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterPosts('',this)">All</button>
+      <button class="filter-btn" onclick="filterPosts('cosmos',this)">🌌 Cosmos</button>
+      <button class="filter-btn" onclick="filterPosts('blackhole',this)">🕳️ Black Holes</button>
+      <button class="filter-btn" onclick="filterPosts('aliens',this)">👽 Aliens</button>
+      <button class="filter-btn" onclick="filterPosts('theory',this)">🧠 Theory</button>
+      <button class="filter-btn" onclick="filterPosts('missions',this)">🚀 Missions</button>
+    </div>
+    <div class="posts-grid" id="postsGrid"></div>
+  </div>
+</div>
+
+<!-- WRITE -->
+<div class="page" id="writePage">
+  <div class="container">
+    <div class="write-header">
+      <h2>✍️ New Transmission</h2>
+      <p>Broadcast your cosmic thoughts to the universe</p>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <div class="category-grid">
+        <div><input type="radio" name="cat" id="cCosmos" class="cat-opt" value="cosmos" checked><label class="cat-lbl" for="cCosmos">🌌 Cosmos</label></div>
+        <div><input type="radio" name="cat" id="cBlack" class="cat-opt" value="blackhole"><label class="cat-lbl" for="cBlack">🕳️ Black Holes</label></div>
+        <div><input type="radio" name="cat" id="cAliens" class="cat-opt" value="aliens"><label class="cat-lbl" for="cAliens">👽 Aliens</label></div>
+        <div><input type="radio" name="cat" id="cTheory" class="cat-opt" value="theory"><label class="cat-lbl" for="cTheory">🧠 Theory</label></div>
+        <div><input type="radio" name="cat" id="cMissions" class="cat-opt" value="missions"><label class="cat-lbl" for="cMissions">🚀 Missions</label></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="postTitle" placeholder="Your cosmic headline..." maxlength="100" oninput="charCount(this,'tc',100)">
+      <div class="char-count" id="tc">0 / 100</div>
+    </div>
+    <div class="field">
+      <label>Your Transmission</label>
+      <textarea id="postBody" placeholder="Share your thoughts on the universe..." maxlength="2000" oninput="charCount(this,'bc',2000)"></textarea>
+      <div class="char-count" id="bc">0 / 2000</div>
+    </div>
+    <button class="btn-primary full" onclick="publishPost()">📡 Broadcast to Universe</button>
+  </div>
+</div>
+
+<!-- IDENTITY -->
+<div class="page" id="identityPage">
+  <div class="container">
+    <header>
+      <div class="logo-badge">★ Cosmic Identity Engine ★</div>
+      <h1>COSMO<br>TRONIC</h1>
+      <p class="subtitle">Decode your place in the universe</p>
+    </header>
+    <div class="scanline" data-label="✦ ENTER YOUR COSMIC DATA ✦"></div>
+    <div class="form-grid">
+      <div class="field"><label>Your Name</label><input class="id-input" type="text" id="nameInput" placeholder="e.g. Alex Nova" maxlength="40"></div>
+      <div class="field">
+        <label>Birth Month</label>
+        <select class="id-input" id="monthInput">
+          <option value="">— Select —</option>
+          <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+          <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+          <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+          <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Mood Today</label>
+        <select class="id-input" id="moodInput">
+          <option value="">— Select —</option>
+          <option value="0">🌙 Mysterious & deep</option><option value="1">⚡ Chaotic & electric</option>
+          <option value="2">🌸 Soft & dreamy</option><option value="3">🔥 Bold & unstoppable</option>
+          <option value="4">🌊 Flowing & chill</option><option value="5">🌀 Weird & wonderful</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fav Cosmic Thing</label>
+        <select class="id-input" id="cosmicInput">
+          <option value="">— Select —</option>
+          <option value="0">Black holes</option><option value="1">Nebulae</option>
+          <option value="2">Asteroids</option><option value="3">Supernovae</option>
+          <option value="4">Pulsars</option><option value="5">Dark matter</option>
+          <option value="6">Comets</option><option value="7">Quasars</option>
+        </select>
+      </div>
+    </div>
+    <button class="launch-btn" onclick="generate()">⚡ INITIATE COSMIC SCAN ⚡</button>
+    <div class="loader" id="loader"><div class="loader-ring"></div><div class="loader-text">SCANNING THE COSMOS...</div></div>
+    <div id="result">
+      <div class="result-card">
+        <div class="card-badge">✦ Cosmic Profile Decoded</div>
+        <div class="cosmic-name" id="cosmicName"></div>
+        <div class="cosmic-title" id="cosmicTitle"></div>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="stat-label">Stardust %</span><span class="stat-value" id="statDust"></span></div>
+          <div class="stat-box"><span class="stat-label">Gravity Pull</span><span class="stat-value" id="statGrav"></span></div>
+          <div class="stat-box"><span class="stat-label">Cosmic Age</span><span class="stat-value" id="statAge"></span></div>
+        </div>
+        <div class="planet-assignment">
+          <div class="planet-icon" id="planetIcon"></div>
+          <div class="planet-info"><h3 id="planetName"></h3><p id="planetDesc"></p></div>
+        </div>
+        <div class="power-section">
+          <div class="power-label">✦ Cosmic Power Readings</div>
+          <div id="powerBars"></div>
+        </div>
+        <div class="weird-fact"><span class="weird-fact-label">🛸 Verified Space Fact About You</span><span id="weirdFact"></span></div>
+        <div class="prophecy" id="prophecy"></div>
+        <button class="btn-ghost" style="width:100%;margin-top:8px" onclick="generate()">↺ RESCAN UNIVERSE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// STARFIELD
+const canvas=document.getElementById('starfield'),ctx=canvas.getContext('2d');let stars=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+function initStars(){stars=[];for(let i=0;i<200;i++)stars.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*1.4+0.2,speed:Math.random()*0.12+0.02,opacity:Math.random()*0.7+0.3,tp:Math.random()*Math.PI*2,ts:Math.random()*0.02+0.005,color:['#fff','#c8b8e8','#f5c842','#00e5cc'][Math.floor(Math.random()*4)]});}
+function drawStars(){ctx.clearRect(0,0,canvas.width,canvas.height);stars.forEach(s=>{s.tp+=s.ts;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=s.color;ctx.globalAlpha=s.opacity*(0.5+0.5*Math.sin(s.tp));ctx.fill();s.y+=s.speed;if(s.y>canvas.height){s.y=0;s.x=Math.random()*canvas.width;}});ctx.globalAlpha=1;requestAnimationFrame(drawStars);}
+resizeCanvas();initStars();drawStars();window.addEventListener('resize',()=>{resizeCanvas();initStars();});
+
+// STORAGE
+let currentUser=null;
+async function stGet(k,sh=false){try{const r=await window.storage.get(k,sh);return r?JSON.parse(r.value):null;}catch{return null;}}
+async function stSet(k,v,sh=false){try{await window.storage.set(k,JSON.stringify(v),sh);return true;}catch{return false;}}
+async function stDel(k,sh=false){try{await window.storage.delete(k,sh);return true;}catch{return false;}}
+
+// AUTH
+function switchAuth(tab,btn){
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('loginForm').style.display=tab==='login'?'flex':'none';
+  document.getElementById('registerForm').style.display=tab==='register'?'flex':'none';
+  hideErr();
+}
+function showErr(m){const e=document.getElementById('authError');e.textContent=m;e.style.display='block';}
+function hideErr(){document.getElementById('authError').style.display='none';}
+
+async function register(){
+  const u=document.getElementById('regUser').value.trim().toLowerCase();
+  const p=document.getElementById('regPass').value;
+  const p2=document.getElementById('regPass2').value;
+  if(!u||u.length<3){showErr('Username: 3+ characters');return;}
+  if(!/^[a-z0-9_]+$/.test(u)){showErr('Letters, numbers, underscores only');return;}
+  if(p.length<6){showErr('Password: 6+ characters');return;}
+  if(p!==p2){showErr('Passwords do not match');return;}
+  if(await stGet('user:'+u)){showErr('Username taken — try another');return;}
+  await stSet('user:'+u,{username:u,passwordHash:btoa(p+'cosmo25')});
+  sessionStorage.setItem('cosmo_u',u);currentUser=u;enterApp();showToast('🚀 Welcome, '+u+'!');
+}
+async function login(){
+  const u=document.getElementById('loginUser').value.trim().toLowerCase();
+  const p=document.getElementById('loginPass').value;
+  if(!u||!p){showErr('Fill in all fields');return;}
+  const data=await stGet('user:'+u);
+  if(!data){showErr('Username not found');return;}
+  if(data.passwordHash!==btoa(p+'cosmo25')){showErr('Wrong password');return;}
+  sessionStorage.setItem('cosmo_u',u);currentUser=u;enterApp();showToast('⚡ Welcome back, '+u+'!');
+}
+function logout(){
+  sessionStorage.removeItem('cosmo_u');currentUser=null;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('authPage').classList.add('active');
+  document.getElementById('userPill').style.display='none';
+  document.getElementById('logoutBtn').style.display='none';
+  document.getElementById('navTabs').style.display='none';
+  document.getElementById('loginUser').value='';document.getElementById('loginPass').value='';
+}
+function enterApp(){
+  document.getElementById('authPage').classList.remove('active');
+  document.getElementById('userPill').textContent='✦ '+currentUser;
+  document.getElementById('userPill').style.display='inline-block';
+  document.getElementById('logoutBtn').style.display='inline-block';
+  document.getElementById('navTabs').style.display='flex';
+  showPage('feed');
+}
+
+// PAGES
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(name+'Page').classList.add('active');
+  const idx={feed:0,write:1,identity:2}[name];
+  document.querySelectorAll('.nav-tab')[idx]?.classList.add('active');
+  if(name==='feed')loadFeed();
+}
+
+// TOAST
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// BLOG
+let allPosts=[],currentFilter='';
+const catLabels={cosmos:'🌌 Cosmos',blackhole:'🕳️ Black Hole',aliens:'👽 Aliens',theory:'🧠 Theory',missions:'🚀 Missions'};
+
+async function loadFeed(){
+  const grid=document.getElementById('postsGrid');
+  grid.innerHTML='<div style="text-align:center;padding:40px;font-family:\'Space Mono\',monospace;font-size:10px;letter-spacing:3px;color:rgba(200,184,232,0.3)">LOADING TRANSMISSIONS...</div>';
+  allPosts=await stGet('posts:index',true)||[];
+  renderFeed();
+  setTimeout(()=>checkLikes(),200);
+}
+
+function renderFeed(){
+  const grid=document.getElementById('postsGrid');
+  let posts=currentFilter?allPosts.filter(p=>p.category===currentFilter):[...allPosts];
+  posts=posts.reverse();
+  document.getElementById('feedCount').textContent=posts.length+' transmission'+(posts.length!==1?'s':'')+' in the void';
+  if(!posts.length){
+    grid.innerHTML=`<div class="empty-state"><div class="empty-icon">📡</div><div class="empty-title">No transmissions yet</div><div class="empty-sub">${currentFilter?'Try a different category':'Be the first to broadcast'}</div></div>`;
+    return;
+  }
+  grid.innerHTML=posts.map((p,i)=>`
+    <div class="post-card" id="card_${p.id}" style="animation-delay:${i*0.06}s">
+      <div class="post-meta">
+        <span class="post-author">⊛ ${esc(p.author)}</span>
+        <span class="post-cat cat-${p.category}">${catLabels[p.category]||p.category}</span>
+        <span class="post-date">${fmtDate(p.createdAt)}</span>
+      </div>
+      <div class="post-title">${esc(p.title)}</div>
+      <div class="post-body${p.body.length>280?' clamped':''}" id="body_${p.id}">${esc(p.body)}</div>
+      ${p.body.length>280?`<button class="read-more" onclick="expand('body_${p.id}',this)">Read more →</button>`:''}
+      <div class="post-footer">
+        <button class="like-btn" id="lb_${p.id}" onclick="toggleLike('${p.id}')">
+          <span>✦</span> <span id="lc_${p.id}">${p.likes||0}</span>
+        </button>
+        ${p.author===currentUser?`<button class="btn-danger" onclick="deletePost('${p.id}')">🗑 Delete</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+async function checkLikes(){
+  for(const p of allPosts){
+    const liked=await stGet('like:'+currentUser+':'+p.id);
+    if(liked)document.getElementById('lb_'+p.id)?.classList.add('liked');
+  }
+}
+
+function expand(id,btn){const el=document.getElementById(id);el.classList.toggle('clamped');btn.textContent=el.classList.contains('clamped')?'Read more →':'Show less ↑';}
+
+async function toggleLike(postId){
+  const key='like:'+currentUser+':'+postId;
+  const liked=await stGet(key);
+  const idx=allPosts.findIndex(p=>p.id===postId);if(idx===-1)return;
+  const btn=document.getElementById('lb_'+postId);
+  const cnt=document.getElementById('lc_'+postId);
+  if(liked){allPosts[idx].likes=Math.max(0,(allPosts[idx].likes||1)-1);await stDel(key);btn.classList.remove('liked');}
+  else{allPosts[idx].likes=(allPosts[idx].likes||0)+1;await stSet(key,true);btn.classList.add('liked');}
+  cnt.textContent=allPosts[idx].likes;
+  await stSet('posts:index',allPosts,true);
+}
+
+async function publishPost(){
+  const title=document.getElementById('postTitle').value.trim();
+  const body=document.getElementById('postBody').value.trim();
+  const cat=document.querySelector('input[name="cat"]:checked')?.value||'cosmos';
+  if(!title){showToast('⚠️ Add a title!');return;}
+  if(body.length<10){showToast('⚠️ Write at least 10 characters!');return;}
+  const post={id:'p'+Date.now()+'_'+Math.random().toString(36).slice(2,6),author:currentUser,title,body,category:cat,createdAt:Date.now(),likes:0};
+  const idx=await stGet('posts:index',true)||[];
+  idx.push(post);
+  await stSet('posts:index',idx,true);
+  document.getElementById('postTitle').value='';document.getElementById('postBody').value='';
+  document.getElementById('tc').textContent='0 / 100';document.getElementById('bc').textContent='0 / 2000';
+  showToast('📡 Transmission sent!');showPage('feed');
+}
+
+async function deletePost(postId){
+  if(!confirm('Delete this transmission?'))return;
+  const idx=await stGet('posts:index',true)||[];
+  const post=idx.find(p=>p.id===postId);
+  if(!post||post.author!==currentUser)return;
+  const updated=idx.filter(p=>p.id!==postId);
+  await stSet('posts:index',updated,true);
+  const card=document.getElementById('card_'+postId);
+  if(card){card.style.opacity='0';card.style.transform='translateY(-10px)';card.style.transition='all 0.3s';setTimeout(()=>card.remove(),300);}
+  allPosts=updated;showToast('🗑 Post deleted');
+  document.getElementById('feedCount').textContent=updated.length+' transmission'+(updated.length!==1?'s':'')+' in the void';
+}
+
+function filterPosts(cat,btn){
+  currentFilter=cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFeed();setTimeout(()=>checkLikes(),200);
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtDate(ts){const d=new Date(ts),n=Date.now()-ts;if(n<60000)return 'just now';if(n<3600000)return Math.floor(n/60000)+'m ago';if(n<86400000)return Math.floor(n/3600000)+'h ago';if(n<604800000)return Math.floor(n/86400000)+'d ago';return d.toLocaleDateString('en',{month:'short',day:'numeric'});}
+function charCount(el,id,max){document.getElementById(id).textContent=el.value.length+' / '+max;}
+
+// IDENTITY ENGINE
+const cosmicAdj=['Galactic','Nebular','Quantum','Stellar','Void','Astral','Cosmic','Hypernova','Singularity','Perihelion','Zenith','Interstellar'];
+const cosmicNouns=['Wanderer','Architect','Oracle','Phantom','Seeker','Harbinger','Nomad','Sentinel','Dreamer','Anomaly','Catalyst','Echo'];
+const planets=[{icon:'🪐',name:'Saturn of Secrets',desc:'You orbit with many rings — layers of mystery only true stargazers can unravel.'},{icon:'🌊',name:'Neptune the Dreamer',desc:'You exist in the realm of the barely real, where imagination bends spacetime.'},{icon:'🔴',name:'Mars the Fierce',desc:'Your energy ignites atmospheres. You leave red dust wherever you roam.'},{icon:'⚡',name:'Jupiter the Massive',desc:'Your gravitational charisma pulls entire moons into your orbit.'},{icon:'✨',name:'Venus the Radiant',desc:'You glow so bright that civilizations navigate by your light.'},{icon:'🌑',name:'The Rogue Planet',desc:'Untethered from any star, you drift freely through the interstellar medium. Rare. Wild.'},{icon:'💫',name:'Mercury the Swift',desc:'You orbit fast and burn bright — always first, always fleeting.'},{icon:'🟤',name:'A Brown Dwarf',desc:'Too powerful to be a planet, too cool to be a star — a category all your own.'}];
+const prophecies=['The void between galaxies whispers your name on frequencies humans haven\'t discovered yet.','Three black holes made a bet about which one could capture your attention the longest. Still arguing.','Astronomers on Kepler-452b have pointed telescopes at your spot for 200 years.','Your personal constellation is visible from 7 civilizations. None agree on the shape.','The cosmic microwave background contains your name encoded in temperature variations of 0.0001K.','You were present at the Big Bang but have chosen not to talk about it.','Dark matter warps slightly around you. Scientists call it "the anomaly."','A nebula is spelling your name. ETA: 40,000 years.'];
+const quirkyFacts=['If you were a black hole, you\'d be the talkative kind that explains what\'s inside before eating spaceships.','Your atoms were forged in a star that exploded 5 billion years ago. Way older than you look.','At the quantum level, part of you exists in 7 dimensions simultaneously. You feel this on Mondays.','Light from your birth-year has now exited the Milky Way. Vibes: galaxy-spanning.','If your neural connections were a galaxy, it\'d have 10x more stars than Andromeda.','On a neutron star you\'d weigh 10 billion kilograms. Still lighter than your opinions.','Your body has ~7 octillion atoms. Each was part of at least 3 stars before choosing you.','The odds of your exact genetic combo existing: 1 in 400 quadrillion. Weird flex but fine.'];
+const powers=['Temporal Intuition','Nebula Empathy','Warp Factor','Event Horizon','Dark Energy','Starlight IQ'];
+const powerColors=['#f5c842','#00e5cc','#ff6b2b','#8b1a6b','#a855f7','#22d3ee'];
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(Math.imul(31,h)+s.charCodeAt(i))|0;return Math.abs(h);}
+
+function generate(){
+  const name=document.getElementById('nameInput').value.trim()||'Cosmic Being';
+  const month=document.getElementById('monthInput').value||'6';
+  const mood=document.getElementById('moodInput').value||'0';
+  const cosmic=document.getElementById('cosmicInput').value||'0';
+  document.getElementById('result').style.display='none';
+  document.getElementById('loader').style.display='block';
+  setTimeout(()=>{
+    document.getElementById('loader').style.display='none';
+    const seed=hash(name+month+mood+cosmic+Date.now().toString().slice(-4));
+    const r=n=>seed%n;
+    document.getElementById('cosmicName').textContent=cosmicAdj[(hash(name+'adj')+parseInt(mood))%cosmicAdj.length]+' '+cosmicNouns[(hash(name+'noun')+parseInt(cosmic))%cosmicNouns.length];
+    const titles=['Lord of the Outer Rim','Keeper of Lost Frequencies','Void Architect, Third Class','Senior Nebula Consultant','Chief Asteroid Liaison','Grand Pulsar Whisperer'];
+    document.getElementById('cosmicTitle').textContent=titles[(hash(name)+parseInt(month))%titles.length];
+    document.getElementById('statDust').textContent=(30+r(65))+'%';
+    document.getElementById('statGrav').textContent=(1.2+(r(89)/10)).toFixed(1)+'G';
+    document.getElementById('statAge').textContent=(hash(name)%13700)+'M yrs';
+    const p=planets[(hash(name+month)+parseInt(cosmic))%planets.length];
+    document.getElementById('planetIcon').textContent=p.icon;
+    document.getElementById('planetName').textContent=p.name;
+    document.getElementById('planetDesc').textContent=p.desc;
+    const bars=document.getElementById('powerBars');bars.innerHTML='';
+    powers.forEach((pw,i)=>{const val=20+((hash(name+pw+i)+parseInt(mood)*7)%76);bars.innerHTML+=`<div class="power-item"><span class="power-name">${pw}</span><div class="power-bar"><div class="power-fill" style="width:0%;background:linear-gradient(90deg,${powerColors[i]},${powerColors[(i+1)%powerColors.length]})" data-val="${val}"></div></div><span class="power-num">${val}</span></div>`;});
+    document.getElementById('weirdFact').textContent=quirkyFacts[hash(name+cosmic)%quirkyFacts.length];
+    document.getElementById('prophecy').textContent='"'+prophecies[hash(name+month+mood)%prophecies.length]+'"';
+    document.getElementById('result').style.display='block';
+    setTimeout(()=>document.querySelectorAll('.power-fill').forEach(el=>el.style.width=el.dataset.val+'%'),100);
+  },1600);
+}
+
+// INIT
+(async()=>{
+  const u=sessionStorage.getItem('cosmo_u');
+  if(u){const data=await stGet('user:'+u);if(data){currentUser=u;enterApp();}}
+  ['loginUser','loginPass'].forEach(id=>document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')login();}));
+  ['regUser','regPass','regPass2'].forEach(id=>document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')register();}));
+})();
+</script>
+</body>
+</html>
